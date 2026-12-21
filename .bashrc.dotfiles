@@ -45,11 +45,8 @@ export GPG_TTY
 
 # Start tmux by default
 if command -v tmux &> /dev/null && [ -z "$TMUX" ]; then
-    if grep "default: " <(tmux list-sessions 2> /dev/null) > /dev/null; then
-        tmux attach -t default
-    else
-        tmux new -s default
-    fi
+    # -A: attach to "default" if it exists (exact name match), else create it
+    tmux new-session -A -s default
 fi
 
 # dotfiles alias
