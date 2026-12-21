@@ -16,7 +16,7 @@ esac
 
 # ssh-agent: start automatically unless SSH_AUTH_SOCK is already set by e.g. ssh-agent forwarding
 if command -v ssh-agent &> /dev/null && [ ! -S "${SSH_AUTH_SOCK}" ] && [ -z "${TMUX}" ]; then
-    eval "$(ssh-agent -t 12h)" > /dev/null
+    eval "$(ssh-agent -t 1h)" > /dev/null
     trap 'eval "$(ssh-agent -k)" > /dev/null' EXIT
 fi
 # ssh-agent: adjust SSH_AUTH_SOCK and SSH_AGENT_PID in tmux session bash prompts
@@ -25,7 +25,18 @@ if [ -n "${TMUX}" ]; then
         eval "$(tmux show-environment -s SSH_AUTH_SOCK)"
         eval "$(tmux show-environment -s SSH_AGENT_PID)"
     }
-    PROMPT_COMMAND="_tmux_update_environment"
+    # Add to (don't replace) any existing PROMPT_COMMAND, and only once, in
+    # case this file is sourced again
+    case ";${PROMPT_COMMAND:-};" in
+        *";_tmux_update_environment;"*) ;;
+        *) PROMPT_COMMAND="_tmux_update_environment${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
+    esac
+fi
+# ssh: fetch key passphrases from rbw (see ~/.ssh/ssh-askpass-rbw)
+if command -v rbw &> /dev/null && [ -x ~/.ssh/ssh-askpass-rbw ]; then
+    export SSH_ASKPASS=~/.ssh/ssh-askpass-rbw
+    # force, not prefer: prefer only uses askpass when DISPLAY or WAYLAND_DISPLAY is set
+    export SSH_ASKPASS_REQUIRE=force
 fi
 
 # gpg-agent: started on demand, but must set GPG_TTY
